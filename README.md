@@ -54,7 +54,7 @@ Evaluate trained models and visualize classification performance through confusi
 ## Installation
 
 ```bash
-git clone https://github.com/wrgdevs/nn-from-scratch-cli.git
+git clone https://github.com/wrgdevs/nn-from-scratch-cli
 cd nn-from-scratch-cli
 
 python -m venv venv
