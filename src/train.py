@@ -77,7 +77,7 @@ def train_network(
     best_epoch = 0
 
     print(
-        f"Training: {' → '.join(map(str, layer_sizes))} | "
+        f"Training: {' -> '.join(map(str, layer_sizes))} | "
         f"activation={hidden_activation} | optimizer={optimizer} | lr={lr} | batch={batch_size} | "
         f"L2={lambda_l2} | dropout={dropout_rate}"
     )
@@ -128,7 +128,7 @@ def train_network(
         else:
             patience_counter += 1
             if early_stop_patience and patience_counter >= early_stop_patience:
-                print(f"⏹️ Early stopping triggered. Best epoch: {best_epoch} ({best_val_acc:.2f}% val)")
+                print(f"Early stopping at epoch {epoch}. Best: epoch {best_epoch} ({best_val_acc:.2f}% val)")
                 break
 
     if save_path:
@@ -141,5 +141,5 @@ def train_network(
         plot_confusion_matrix(cm)
     save_history_csv(history, history_path)
 
-    print(f"\n✅ Final Test Accuracy: {test_acc:.2f}%")
+    print(f"\nFinal test accuracy: {test_acc:.2f}%")
     return model, history, test_acc, cm

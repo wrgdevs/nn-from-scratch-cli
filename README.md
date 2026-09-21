@@ -1,111 +1,93 @@
-# Neural Network From Scratch
+# Neural Network from Scratch
 
-A complete deep learning framework built entirely in NumPy featuring backpropagation, multiple optimizers, experiment tracking, visualization tools, and an interactive Streamlit dashboard.
-
-![Dashboard](assets/dashboard.png)
+A configurable fully connected MNIST classifier implemented in NumPy, with command-line training, checkpoint evaluation, a Streamlit interface, and finite-difference gradient checks.
 
 ## Features
 
-* Built a fully modular neural network framework from scratch using pure NumPy
-* Implemented forward and backward propagation without external ML libraries
-* Supports customizable network architectures through a command-line interface
-* Includes SGD, Momentum, and Adam optimizers
-* Automatic MNIST download, preprocessing, training, and evaluation pipeline
-* Interactive Streamlit dashboard for model training and visualization
-* Model checkpointing and experiment tracking
-* Hyperparameter comparison tools for activations, learning rates, and optimizers
-* Training history export and visualization generation
-* Sample prediction visualization and confusion matrix generation
+- Dense layers with He or Xavier initialization and configurable hidden-layer sizes.
+- ReLU, LeakyReLU, Sigmoid, and Tanh hidden activations with a Softmax output layer.
+- Categorical cross-entropy loss and mini-batch backpropagation implemented without a machine-learning framework.
+- SGD, momentum, and Adam optimizers.
+- Dropout, L2 regularization, inverse learning-rate decay, early stopping, deterministic seeds, and best-validation checkpointing.
+- Compressed `.npz` checkpoints containing model metadata, weights, optimizer state, and training-step state.
+- CLI workflows for training, checkpoint evaluation, and comparisons across activations, learning rates, or optimizers.
+- Streamlit views for training, checkpoint evaluation, single-image inspection, learning curves, confusion matrices, prediction grids, error tables, and class probabilities.
+- Central finite-difference checks for weights and biases, including activation paths, L2 regularization, deterministic sampling, and state restoration.
 
-## Architecture
+## How It Works
 
-```text
-Input (784)
-     ↓
-Dense Layer
-     ↓
-Activation
-     ↓
-Dense Layer
-     ↓
-Activation
-     ↓
-Output Layer (10)
-```
+MNIST images are loaded from `data/mnist.npz` or downloaded automatically, flattened to 784 features, and normalized to `[0, 1]`. The loader uses 50,000 training samples, 10,000 validation samples, and the original 10,000 test samples.
 
-## Dashboard
+The default network is `784 → 256 → 128 → 10`. Training evaluates validation accuracy after each epoch and saves the checkpoint whenever validation accuracy improves. Training metrics are written to `results/history.csv`; plots and experiment summaries are written under `results/`.
 
-The project includes a complete Streamlit dashboard for training, evaluating, and visualizing neural networks.
+Gradient checks use small deterministic networks rather than the full MNIST model. Central finite differences are compared with analytical gradients, and the model parameters and mutable state are restored after the check.
 
-![Dashboard](assets/dashboard.png)
-
-## Training Results
-
-Training automatically generates performance visualizations including loss and accuracy curves.
-
-![Training Curves](assets/training_curves.png)
-
-## Evaluation & Confusion Matrix
-
-Evaluate trained models and visualize classification performance through confusion matrices.
-
-![Confusion Matrix](assets/matrix.png)
-
-## Installation
+## Running Locally
 
 ```bash
 git clone https://github.com/wrgdevs/nn-from-scratch-cli
 cd nn-from-scratch-cli
 
-python -m venv venv
-venv\Scripts\activate
-
+python -m venv .venv
+.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 ```
 
-## Usage
-
-### Train a Model
+Train a model and save diagnostic plots:
 
 ```bash
-python cli.py train
+python cli.py train --plot
 ```
 
-### Run Experiments
+Run the other CLI workflows:
 
 ```bash
-python cli.py experiment
-```
+# Compare activation functions, learning rates, or optimizers
+python cli.py experiment --experiment-type activation
+python cli.py experiment --experiment-type lr --rates 0.01 0.001 0.0001
+python cli.py experiment --experiment-type optimizer
 
-### Launch Dashboard
+# Evaluate a saved checkpoint
+python cli.py evaluate --checkpoint results/checkpoints/best_model.npz
 
-```bash
+# Check analytical gradients against central finite differences
+python cli.py gradient-check
+
+# Launch the Streamlit interface
 streamlit run streamlit_app.py
 ```
 
+The installed console entry point is also available as `nn-scratch` after installing the package with `pip install .`.
+
+## Testing
+
+```bash
+python -m pytest -q
+python tests/smoke_test.py
+```
+
+The test suite covers gradient correctness across activations, softmax cross-entropy, L2 regularization, deterministic sampling, state restoration, failure detection, and float32 tolerance handling. The smoke test trains a small network on XOR without downloading MNIST.
+
+## Outputs
+
+- `results/checkpoints/best_model.npz` — saved model parameters and metadata.
+- `results/history.csv` — per-epoch loss, accuracy, learning rate, and elapsed time.
+- `results/plots/` — training-history, confusion-matrix, and sample-prediction plots.
+- `results/experiments/summary.csv` — metrics from CLI comparison runs.
+
+## Screenshots
+
+The repository includes example plots in [`assets/`](C:/Projects/nn-from-scratch-cli/assets). The Streamlit interface is the primary way to view a complete training run and inspect individual predictions.
+
+## Limitations
+
+- The implementation currently targets MNIST and fully connected networks; it does not include convolutional layers, GPU execution, or additional datasets.
+- This is a local CLI and Streamlit application. It does not provide a backend API, database, hosted service, or deployment configuration.
+- Finite-difference checks are intended for small verification networks and do not replace empirical evaluation on MNIST.
+
 ## Tech Stack
 
-* Python
-* NumPy
-* Matplotlib
-* Streamlit
-
-## Project Highlights
-
-* Neural network implementation from first principles
-* Backpropagation and gradient descent implementation
-* Multiple optimizer support
-* Experiment tracking and benchmarking
-* Interactive visualization dashboard
-* Software engineering best practices and modular architecture
-
-## Future Improvements
-
-* Convolutional Neural Networks (CNNs)
-* Additional datasets (Fashion-MNIST, CIFAR-10)
-* Batch normalization
-* Dropout regularization
-* GPU acceleration support
+Python · NumPy · Matplotlib · pandas · Streamlit · pytest
 
 ## License
 

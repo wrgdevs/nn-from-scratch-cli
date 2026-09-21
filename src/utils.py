@@ -16,7 +16,7 @@ def set_seed(seed: int | None) -> None:
 
 
 def generate_toy_dataset(n_samples: int = 400, dataset_type: str = "linear"):
-    """Generate simple 2D datasets for quick smoke tests and demos."""
+    """Generate simple 2D datasets for testing."""
     X = np.random.randn(n_samples, 2).astype(np.float32) * 2
     if dataset_type == "linear":
         y = (X[:, 0] + X[:, 1] > 0).astype(int)
@@ -47,11 +47,11 @@ def save_history_csv(history: dict, save_path: str = "results/history.csv") -> N
         writer.writeheader()
         for row in zip(*history.values()):
             writer.writerow(dict(zip(history.keys(), row)))
-    print(f"🧾 History saved to: {save_path}")
+    print(f"History saved: {save_path}")
 
 
 def summarize_history(history: dict) -> dict[str, float]:
-    """Return compact summary metrics useful for CLI experiment tables."""
+    """Return summary metrics for experiment tables."""
     best_idx = int(np.argmax(history["val_acc"]))
     return {
         "best_epoch": float(history["epoch"][best_idx]),
@@ -63,56 +63,125 @@ def summarize_history(history: dict) -> dict[str, float]:
 
 
 def plot_training_history(history: dict, save_path: str = "results/plots/training_history.png"):
-    """Save and return a Matplotlib figure with loss and accuracy curves."""
+    """Return a Matplotlib figure with loss and accuracy curves."""
     os.makedirs(os.path.dirname(save_path) or ".", exist_ok=True)
-    fig, axes = plt.subplots(1, 2, figsize=(12, 5))
 
-    axes[0].plot(history["epoch"], history["train_loss"], label="Train Loss")
-    axes[0].plot(history["epoch"], history["val_loss"], label="Val Loss")
-    axes[0].set_xlabel("Epoch")
-    axes[0].set_ylabel("Loss")
-    axes[0].set_title("Loss over Epochs")
-    axes[0].legend()
-    axes[0].grid(True, alpha=0.3)
+    with plt.rc_context({
+        "figure.facecolor": "#edf1f4",
+        "axes.facecolor": "#f5f7f8",
+        "axes.edgecolor": "#cbd5e1",
+        "axes.spines.top": False,
+        "axes.spines.right": False,
+        "axes.grid": True,
+        "grid.color": "#dce4ea",
+        "grid.alpha": 0.8,
+        "grid.linestyle": "--",
+        "lines.linewidth": 1.8,
+        "legend.frameon": False,
+        "legend.fontsize": 8.5,
+        "axes.labelsize": 8.5,
+        "axes.titlesize": 9.5,
+        "xtick.labelsize": 8,
+        "ytick.labelsize": 8,
+        "text.color": "#0f172a",
+        "axes.labelcolor": "#475569",
+        "xtick.color": "#64748b",
+        "ytick.color": "#64748b",
+    }):
+        fig, axes = plt.subplots(1, 2, figsize=(12, 3.9))
 
-    axes[1].plot(history["epoch"], history["train_acc"], label="Train Accuracy")
-    axes[1].plot(history["epoch"], history["val_acc"], label="Val Accuracy")
-    axes[1].set_xlabel("Epoch")
-    axes[1].set_ylabel("Accuracy (%)")
-    axes[1].set_title("Accuracy over Epochs")
-    axes[1].legend()
-    axes[1].grid(True, alpha=0.3)
+        axes[0].plot(history["epoch"], history["train_loss"], label="train", color="#2563eb", marker="o", markersize=2.5)
+        axes[0].plot(history["epoch"], history["val_loss"], label="validation", color="#64748b", linestyle="--", marker="o", markersize=2.5)
+        axes[0].set_xlabel("Epoch")
+        axes[0].set_ylabel("Loss")
+        axes[0].set_title("Loss", loc="left", fontweight="600")
+        axes[0].legend()
 
-    fig.tight_layout()
-    fig.savefig(save_path, dpi=160)
-    print(f"📊 Training plots saved to: {save_path}")
+        axes[1].plot(history["epoch"], history["train_acc"], label="train", color="#2563eb", marker="o", markersize=2.5)
+        axes[1].plot(history["epoch"], history["val_acc"], label="validation", color="#64748b", linestyle="--", marker="o", markersize=2.5)
+        axes[1].set_xlabel("Epoch")
+        axes[1].set_ylabel("Accuracy (%)")
+        axes[1].set_title("Accuracy", loc="left", fontweight="600")
+        axes[1].legend()
+
+        fig.tight_layout()
+        fig.savefig(save_path, dpi=150, bbox_inches="tight", facecolor=fig.get_facecolor())
+    print(f"Training history saved: {save_path}")
     return fig
 
 
 def plot_sample_predictions(images_flat, y_true, y_pred, probabilities=None, save_path: str = "results/plots/sample_predictions.png", n: int = 16):
-    """Plot a small grid of MNIST predictions for README screenshots and UI display."""
+    """Plot a grid of MNIST predictions."""
     os.makedirs(os.path.dirname(save_path) or ".", exist_ok=True)
     n = min(n, len(images_flat))
     cols = 4
     rows = int(np.ceil(n / cols))
-    fig, axes = plt.subplots(rows, cols, figsize=(cols * 2.2, rows * 2.4))
-    axes = np.array(axes).reshape(-1)
-    for ax in axes[n:]:
-        ax.axis("off")
-    for i in range(n):
-        ax = axes[i]
-        ax.imshow(images_flat[i].reshape(28, 28), cmap="gray")
-        confidence = ""
-        if probabilities is not None:
-            confidence = f" ({np.max(probabilities[i]) * 100:.0f}%)"
-        ax.set_title(f"pred {int(y_pred[i])}{confidence}\ntrue {int(y_true[i])}")
-        ax.axis("off")
-    fig.tight_layout()
-    fig.savefig(save_path, dpi=160)
-    print(f"🖼️ Sample predictions saved to: {save_path}")
+    with plt.rc_context({
+        "figure.facecolor": "#edf1f4",
+        "axes.facecolor": "#e8edf1",
+        "text.color": "#0f172a",
+        "font.size": 8,
+    }):
+        fig, axes = plt.subplots(rows, cols, figsize=(cols * 1.95, rows * 2.05))
+        axes = np.array(axes).reshape(-1)
+        for ax in axes[n:]:
+            ax.axis("off")
+        for i in range(n):
+            ax = axes[i]
+            ax.imshow(images_flat[i].reshape(28, 28), cmap="gray_r", interpolation="nearest")
+            confidence = f" · {np.max(probabilities[i]) * 100:.0f}%" if probabilities is not None else ""
+            correct = int(y_pred[i]) == int(y_true[i])
+            color = "#15803d" if correct else "#b42318"
+            title = f"pred {int(y_pred[i])}{confidence}" if correct else f"true {int(y_true[i])} → pred {int(y_pred[i])}{confidence}"
+            title_color = "#64748b" if correct else color
+            ax.set_title(title, fontsize=7.5, color=title_color, pad=4)
+            for spine in ax.spines.values():
+                spine.set_visible(True)
+                spine.set_color(color)
+                spine.set_linewidth(1.3)
+            ax.axis("off")
+        fig.tight_layout(pad=0.5)
+        fig.savefig(save_path, dpi=150, bbox_inches="tight", facecolor=fig.get_facecolor())
+    print(f"Sample predictions saved: {save_path}")
     return fig
 
 
+def plot_confidence_distribution(probabilities: np.ndarray, true_label: int, predicted_label: int):
+    """Plot the highest-probability classes for compact inspection."""
+    with plt.rc_context({
+        "figure.facecolor": "#edf1f4",
+        "axes.facecolor": "#f5f7f8",
+        "axes.edgecolor": "#cbd5e1",
+        "axes.spines.top": False,
+        "axes.spines.right": False,
+        "axes.labelsize": 8,
+        "xtick.labelsize": 8,
+        "ytick.labelsize": 8,
+        "text.color": "#0f172a",
+        "axes.labelcolor": "#475569",
+        "xtick.color": "#64748b",
+        "ytick.color": "#64748b",
+    }):
+        top_indices = np.argsort(probabilities)[::-1][:5][::-1]
+        values = probabilities[top_indices] * 100
+        labels = [str(int(index)) for index in top_indices]
+        colors = ["#2563eb" if index == predicted_label else "#94a3b8" for index in top_indices]
+        if predicted_label != true_label:
+            colors = ["#b42318" if index == true_label else color for index, color in zip(top_indices, colors)]
+
+        fig, ax = plt.subplots(figsize=(6.2, 2.45))
+        bars = ax.barh(labels, values, color=colors, height=0.56)
+        ax.set_xlabel("Probability (%)")
+        ax.set_xlim(0, max(100, float(np.max(values) * 1.08)))
+        ax.grid(axis="x", color="#dce3e8", linewidth=0.7)
+        ax.set_axisbelow(True)
+        ax.set_title("Top probabilities", loc="left", fontsize=9.5, fontweight="600")
+        for bar, value in zip(bars, values):
+            ax.text(value + 1.2, bar.get_y() + bar.get_height() / 2, f"{value:.1f}%", va="center", fontsize=8, color="#475569")
+        fig.tight_layout()
+        return fig
+
+
 def ensure_project_dirs() -> None:
-    for path in ["data", "results/checkpoints", "results/plots", "results/experiments", "docs/screenshots"]:
+    for path in ["data", "results/checkpoints", "results/plots", "results/experiments"]:
         Path(path).mkdir(parents=True, exist_ok=True)

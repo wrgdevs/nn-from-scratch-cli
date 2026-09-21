@@ -18,11 +18,10 @@ def load_mnist(data_dir: str = "data", val_size: int = 10_000):
     path = Path(data_dir) / "mnist.npz"
 
     if not path.exists():
-        print("📥 Downloading MNIST dataset (~11 MB)...")
+        print("Downloading MNIST dataset (~11 MB)...")
         urllib.request.urlretrieve(MNIST_URL, path)
-        print("✅ Download complete")
+        print("Download complete.")
 
-    print("📂 Loading MNIST...")
     with np.load(path) as f:
         x_train = f["x_train"]
         y_train = f["y_train"]
@@ -37,5 +36,5 @@ def load_mnist(data_dir: str = "data", val_size: int = 10_000):
     x_train = x_train[:-val_size]
     y_train = y_train[:-val_size]
 
-    print(f"✅ MNIST ready → {len(x_train):,} train | {len(x_val):,} val | {len(x_test):,} test")
+    print(f"Loaded MNIST: {len(x_train):,} train, {len(x_val):,} val, {len(x_test):,} test")
     return x_train, y_train, x_val, y_val, x_test, y_test

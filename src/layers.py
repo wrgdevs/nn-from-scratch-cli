@@ -8,7 +8,13 @@ import numpy as np
 class Dense:
     """Fully connected layer with cached gradients and optimizer state."""
 
-    def __init__(self, input_size: int, output_size: int, initialization: str = "he"):
+    def __init__(
+        self,
+        input_size: int,
+        output_size: int,
+        initialization: str = "he",
+        dtype: np.dtype | type = np.float32,
+    ):
         if initialization == "he":
             scale = np.sqrt(2.0 / input_size)
         elif initialization == "xavier":
@@ -16,8 +22,9 @@ class Dense:
         else:
             scale = 0.01
 
-        self.weights = np.random.randn(input_size, output_size).astype(np.float32) * scale
-        self.biases = np.zeros((1, output_size), dtype=np.float32)
+        self.dtype = np.dtype(dtype)
+        self.weights = (np.random.randn(input_size, output_size) * scale).astype(self.dtype)
+        self.biases = np.zeros((1, output_size), dtype=self.dtype)
         self.input: np.ndarray | None = None
         self.dW: np.ndarray | None = None
         self.db: np.ndarray | None = None

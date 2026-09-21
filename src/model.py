@@ -1,4 +1,4 @@
-"""A modular fully connected neural network implemented from scratch in NumPy."""
+"""Fully connected neural network implemented in NumPy."""
 
 from __future__ import annotations
 
@@ -27,6 +27,7 @@ class NeuralNetwork:
         hidden_activation: str = "relu",
         dropout_rate: float = 0.0,
         initialization: str = "he",
+        dtype: np.dtype | type = np.float32,
     ):
         if len(layer_sizes) < 2:
             raise ValueError("layer_sizes must contain at least input and output sizes.")
@@ -37,8 +38,9 @@ class NeuralNetwork:
         self.hidden_activation_name = hidden_activation
         self.dropout_rate = dropout_rate
         self.initialization = initialization
+        self.dtype = np.dtype(dtype)
         self.num_layers = len(layer_sizes) - 1
-        self.layers = [Dense(layer_sizes[i], layer_sizes[i + 1], initialization) for i in range(self.num_layers)]
+        self.layers = [Dense(layer_sizes[i], layer_sizes[i + 1], initialization, dtype=self.dtype) for i in range(self.num_layers)]
         self.hidden_activations = [ACTIVATIONS[hidden_activation]() for _ in range(self.num_layers - 1)]
         self.dropouts = [Dropout(dropout_rate) if dropout_rate > 0 else None for _ in range(self.num_layers - 1)]
         self.output_activation = Softmax()
@@ -106,7 +108,7 @@ class NeuralNetwork:
             payload[f"mb{i}"] = layer.mb
         payload["training_steps"] = np.array(self.training_steps)
         np.savez_compressed(filepath, **payload)
-        print(f"💾 Model saved: {filepath}")
+        print(f"Model saved: {filepath}")
 
     @classmethod
     def load_from_file(cls, filepath: str) -> "NeuralNetwork":
@@ -122,7 +124,7 @@ class NeuralNetwork:
                         setattr(layer, name, data[key])
             if "training_steps" in data:
                 model.training_steps = int(data["training_steps"])
-        print(f"📂 Model loaded: {filepath}")
+        print(f"Model loaded: {filepath}")
         return model
 
     def load(self, filepath: str) -> None:

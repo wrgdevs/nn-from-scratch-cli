@@ -9,6 +9,12 @@ from pathlib import Path
 import numpy as np
 
 from data.mnist import load_mnist
+from src.gradient_check import (
+    build_verification_dataset,
+    build_verification_network,
+    ensure_differentiable_inputs,
+    gradient_check,
+)
 from src.metrics import accuracy, confusion_matrix, plot_confusion_matrix
 from src.model import ACTIVATIONS, NeuralNetwork
 from src.train import train_network
@@ -124,11 +130,43 @@ def run_evaluate(args: argparse.Namespace) -> None:
     plt.close(fig)
     fig = plot_sample_predictions(X_test[: args.samples], y_test[: args.samples], preds[: args.samples], probs[: args.samples], n=args.samples)
     plt.close(fig)
-    print(f"Test Accuracy: {acc:.2f}%")
+    print(f"Test accuracy: {acc:.2f}%")
+
+
+def run_gradient_check(args: argparse.Namespace) -> None:
+    dtype = np.float64 if args.dtype == "float64" else np.float32
+    model = build_verification_network(
+        layer_sizes=args.layers,
+        hidden_activation=args.activation,
+        seed=args.seed,
+        dtype=dtype,
+    )
+    X, y = build_verification_dataset(
+        layer_sizes=args.layers,
+        batch_size=args.batch_size,
+        seed=args.seed,
+        dtype=dtype,
+    )
+    ensure_differentiable_inputs(model, X)
+    samples = args.samples_per_tensor if args.samples_per_tensor > 0 else None
+    summary = gradient_check(
+        model=model,
+        X=X,
+        y=y,
+        epsilon=args.epsilon,
+        rtol=args.rtol,
+        atol=args.atol,
+        samples_per_tensor=samples,
+        seed=args.seed,
+        lambda_l2=args.l2,
+    )
+    print(summary.format_report(verbose=args.verbose))
+    if not summary.passed:
+        raise SystemExit(1)
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Train and evaluate a NumPy neural network from scratch on MNIST.")
+    parser = argparse.ArgumentParser(description="Train and evaluate a NumPy neural network on MNIST.")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     train = subparsers.add_parser("train", help="Train an MNIST classifier")
@@ -177,6 +215,20 @@ def build_parser() -> argparse.ArgumentParser:
     evaluate.add_argument("--data-dir", default="data")
     evaluate.add_argument("--samples", type=int, default=16)
     evaluate.set_defaults(func=run_evaluate)
+
+    check = subparsers.add_parser("gradient-check", help="Numerically verify backpropagation gradients against finite differences")
+    check.add_argument("--layers", type=int, nargs="+", default=[4, 5, 3], help="Network layer sizes: input hidden... output (e.g. 4 5 3)")
+    check.add_argument("--activation", choices=sorted(ACTIVATIONS), default="relu", help="Hidden layer activation function")
+    check.add_argument("--l2", type=float, default=0.0, help="L2 regularization factor")
+    check.add_argument("--epsilon", type=float, default=None, help="Finite difference perturbation step")
+    check.add_argument("--rtol", type=float, default=None, help="Relative error tolerance")
+    check.add_argument("--atol", type=float, default=None, help="Absolute difference tolerance for near-zero gradients")
+    check.add_argument("--samples-per-tensor", type=int, default=25, help="Number of parameters checked per tensor (0 for all)")
+    check.add_argument("--batch-size", type=int, default=6, help="Synthetic verification batch size")
+    check.add_argument("--dtype", choices=["float64", "float32"], default="float64", help="Verification numerical precision")
+    check.add_argument("--seed", type=int, default=42, help="Random seed for deterministic verification")
+    check.add_argument("--verbose", action="store_true", help="Print per-parameter coordinate breakdown")
+    check.set_defaults(func=run_gradient_check)
 
     return parser
 
